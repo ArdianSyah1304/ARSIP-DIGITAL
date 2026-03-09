@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ArsipKu - Ardiansyah System</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --primary: #1e40af; --accent: #3b82f6; --success: #10b981;
+            --danger: #ef4444; --warning: #f59e0b; --dark: #0f172a;
+            --light: #f8fafc; --gray: #e2e8f0; --text-gray: #64748b;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', 'Segoe UI', sans-serif; }
+        body { background-color: #f8fafc; color: var(--dark); overflow-x: hidden; }
+
+        /* UI COMPONENTS */
+        .badge { padding: 4px 10px; border-radius: 99px; font-size: 0.75rem; font-weight: 600; }
+        .badge-primary { background: #eff6ff; color: var(--primary); }
+        .badge-success { background: #ecfdf5; color: var(--success); }
+        .badge-danger { background: #fef2f2; color: var(--danger); }
+
+        .btn-icon { padding: 8px; border-radius: 10px; border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .btn-edit { background: #fef3c7; color: var(--warning); }
+        .btn-delete { background: #fef2f2; color: var(--danger); }
+        .btn-edit:hover, .btn-delete:hover { transform: scale(1.1); }
+
+        /* MODAL */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); 
+            display: none; justify-content: center; align-items: center; z-index: 10000;
+            backdrop-filter: blur(8px);
+        }
+        .custom-modal {
+            background: white; padding: 2.5rem; border-radius: 24px; 
+            width: 90%; max-width: 480px; 
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+            animation: modalIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes modalIn { from { transform: scale(0.9) translateY(20px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+        
+        /* LOGIN */
+        #login-page {
+            height: 100vh; display: flex; justify-content: center; align-items: center;
+            background: radial-gradient(circle at top right, #1e40af, #0f172a);
+        }
+        .login-card { background: white; padding: 2.5rem; border-radius: 32px; width: 95%; max-width: 400px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        
+        .form-control { width: 100%; padding: 12px 16px; border: 1.5px solid var(--gray); border-radius: 14px; margin-bottom: 1rem; outline: none; transition: 0.3s; font-size: 0.95rem; }
+        .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(30, 64, 175, 0.1); }
+        .btn-main { width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: 14px; font-weight: 600; cursor: pointer; transition: 0.3s; }
+
+        /* LAYOUT */
+        .sidebar { 
+            width: 280px; background: white; height: 100vh; position: fixed; 
+            padding: 2rem 1.5rem; border-right: 1px solid var(--gray); display: flex; flex-direction: column;
+        }
+        .main-content { margin-left: 280px; padding: 2.5rem; width: calc(100% - 280px); }
+        .nav-link { 
+            display: flex; align-items: center; gap: 12px; padding: 12px 16px; 
+            color: var(--text-gray); text-decoration: none; border-radius: 14px; margin-bottom: 6px; font-weight: 500; transition: 0.2s;
+        }
+        .nav-link.active, .nav-link:hover { background: #f1f5f9; color: var(--primary); }
+        .nav-link.logout { margin-top: auto; color: var(--danger); background: #fef2f2; }
+
+        .card { background: white; padding: 1.5rem; border-radius: 24px; border: 1px solid var(--gray); margin-bottom: 1.5rem; }
+        table { width: 100%; border-collapse: collapse; }
+        th { padding: 12px; text-align: left; color: var(--text-gray); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--gray); }
+        td { padding: 16px 12px; border-bottom: 1px solid #f8fafc; font-size: 0.9rem; }
+
+        @media (max-width: 768px) { .sidebar { display: none; } .main-content { margin-left: 0; width: 100%; } }
+        @media print { body * { visibility: hidden; } #print-area, #print-area * { visibility: visible; } #print-area { position: absolute; left: 0; top: 0; width: 100%; } }
+    </style>
+</head>
+<body>
+
+<div id="modal-box" class="modal-overlay">
+    <div class="custom-modal" id="modal-inner"></div>
+</div>
+
+<section id="login-page">
+    <div class="login-card">
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <div style="background: var(--primary); width: 60px; height: 60px; border-radius: 18px; margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center; color: white;">
+                <i data-lucide="archive" size="32"></i>
+            </div>
+            <h2 style="font-weight: 800; letter-spacing: -0.02em;">ArsipKu</h2>
+            <p style="color: var(--text-gray); font-size: 0.85rem;">Sistem Manajemen Arsip Terpadu</p>
+        </div>
+        <div class="tab-box" style="display:flex; background:#f1f5f9; padding:6px; border-radius:16px; margin-bottom:1.5rem;">
+            <button class="tab-btn active" id="t-adm" onclick="switchTab('admin')" style="flex:1; padding:10px; border:none; border-radius:12px; cursor:pointer; font-weight:600; background:white; color:var(--primary);">Admin</button>
+            <button class="tab-btn" id="t-usr" onclick="switchTab('user')" style="flex:1; padding:10px; border:none; border-radius:12px; cursor:pointer; font-weight:600; background:transparent; color:var(--text-gray);">User</button>
+        </div>
+        <div id="f-admin">
+            <input type="text" id="adm-u" class="form-control" placeholder="Username">
+            <input type="password" id="adm-p" class="form-control" placeholder="Password">
+            <button class="btn-main" onclick="loginAdmin()">Masuk ke Dashboard</button>
+        </div>
+        <div id="f-user" style="display:none">
+            <input type="text" id="usr-n" class="form-control" placeholder="Nama Lengkap">
+            <input type="number" id="usr-h" class="form-control" placeholder="Nomor WhatsApp">
+            <button class="btn-main" onclick="loginUser()">Akses Arsip</button>
+        </div>
+    </div>
+</section>
+
+<section id="admin-view" style="display:none">
+    <div class="wrapper">
+        <aside class="sidebar">
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:2.5rem; padding-left:10px;">
+                <div style="background:var(--primary); padding:8px; border-radius:10px; color:white;"><i data-lucide="shield-check"></i></div>
+                <h3 style="font-weight:800; font-size:1.2rem;">ADMIN</h3>
+            </div>
+            <nav>
+                <a href="#" class="nav-link active" onclick="showSec('adm-home')"><i data-lucide="layout-grid"></i> Dashboard</a>
+                <a href="#" class="nav-link" onclick="showSec('adm-arsip')"><i data-lucide="file-text"></i> Data Arsip</a>
+                <a href="#" class="nav-link" onclick="showSec('adm-petugas')"><i data-lucide="user-cog"></i> Petugas</a>
+                <a href="#" class="nav-link" onclick="showSec('adm-pesan')"><i data-lucide="inbox"></i> Pesan User</a>
+                <a href="#" class="nav-link" onclick="showSec('adm-setting')"><i data-lucide="settings"></i> Pengaturan</a>
+                <a href="#" class="nav-link logout" onclick="handleLogout()"><i data-lucide="power"></i> Keluar</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div id="adm-home" class="sec">
+                <header style="margin-bottom: 2rem;">
+                    <h2 id="greet-adm" style="font-weight: 800;">Selamat Datang, Admin</h2>
+                    <p style="color: var(--text-gray);">Ringkasan aktivitas sistem hari ini.</p>
+                </header>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+                    <div class="card" style="border-left: 5px solid var(--primary);">
+                        <p style="font-size: 0.85rem; color: var(--text-gray);">Total Arsip</p>
+                        <h2 id="st-a" style="font-size: 2rem; margin-top: 5px;">0</h2>
+                    </div>
+                    <div class="card" style="border-left: 5px solid var(--accent);">
+                        <p style="font-size: 0.85rem; color: var(--text-gray);">Petugas Aktif</p>
+                        <h2 id="st-u" style="font-size: 2rem; margin-top: 5px;">0</h2>
+                    </div>
+                    <div class="card" style="border-left: 5px solid var(--success);">
+                        <p style="font-size: 0.85rem; color: var(--text-gray);">Pesan Baru</p>
+                        <h2 id="st-p" style="font-size: 2rem; margin-top: 5px;">0</h2>
+                    </div>
+                </div>
+                <div class="card">
+                    <h4 style="margin-bottom: 1.5rem;">Grafik Aktivitas</h4>
+                    <canvas id="myChart" style="max-height:300px;"></canvas>
+                </div>
+            </div>
+
+            <div id="adm-arsip" class="sec" style="display:none">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem;">
+                    <h3>📂 Koleksi Arsip Digital</h3>
+                    <button class="btn-main" style="width:auto; padding:10px 20px;" onclick="modalArsip()">+ Upload Baru</button>
+                </div>
+                <div class="card" style="overflow-x:auto">
+                    <table>
+                        <thead><tr><th>Judul Berkas</th><th>Format</th><th>Tgl Upload</th><th style="text-align:right">Aksi</th></tr></thead>
+                        <tbody id="t-body-arsip"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="adm-petugas" class="sec" style="display:none">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem;">
+                    <h3>👥 Manajemen Petugas</h3>
+                    <button class="btn-main" style="width:auto; padding:10px 20px; background:var(--accent)" onclick="modalPetugas()">+ Tambah Petugas</button>
+                </div>
+                <div class="card">
+                    <table>
+                        <thead><tr><th>Username</th><th>Otoritas</th><th style="text-align:right">Aksi</th></tr></thead>
+                        <tbody id="t-body-petugas"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="adm-pesan" class="sec" style="display:none">
+                <h3 style="margin-bottom:1.5rem;">📥 Pesan Masuk</h3>
+                <div id="list-pesan"></div>
+            </div>
+
+            <div id="adm-setting" class="sec" style="display:none">
+                <h3 style="margin-bottom:1.5rem;">⚙️ Pengaturan Dasar</h3>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1.5rem;">
+                    <div class="card">
+                        <h4>Laporan Sistem</h4>
+                        <p style="color:var(--text-gray); font-size:0.85rem; margin:10px 0 20px;">Generate laporan PDF lengkap dari seluruh data sistem.</p>
+                        <button class="btn-main" style="background:var(--success)" onclick="backupData()">Cetak Laporan</button>
+                    </div>
+                    <div class="card">
+                        <h4 style="color:var(--danger)">Reset Data</h4>
+                        <p style="color:var(--text-gray); font-size:0.85rem; margin:10px 0 20px;">Hapus semua data permanen. Pastikan sudah melakukan backup.</p>
+                        <button class="btn-main" style="background:var(--danger)" onclick="resetSystem()">Bersihkan Database</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</section>
+
+<section id="user-view" style="display:none">
+    <div class="wrapper">
+        <aside class="sidebar">
+            <h3 style="margin-bottom: 2rem; color: var(--success);">USER PORTAL</h3>
+            <nav>
+                <a href="#" class="nav-link active" onclick="showSecUsr('u-home')"><i data-lucide="grid"></i> Beranda</a>
+                <a href="#" class="nav-link" onclick="showSecUsr('u-help')"><i data-lucide="help-circle"></i> Bantuan</a>
+                <a href="#" class="nav-link logout" onclick="handleLogout()"><i data-lucide="log-out"></i> Keluar</a>
+            </nav>
+        </aside>
+        <main class="main-content">
+            <div id="u-home" class="u-sec">
+                <h2 id="greet-usr">Selamat Datang</h2>
+                <div id="user-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; margin-top: 2rem;"></div>
+            </div>
+            <div id="u-help" class="u-sec" style="display:none">
+                <div class="card" style="max-width: 550px;">
+                    <h3>Hubungi Admin</h3>
+                    <textarea id="msg-input" class="form-control" rows="5" style="margin-top:1.5rem; border-radius:20px;" placeholder="Tulis pesan atau kendala Anda di sini..."></textarea>
+                    <button class="btn-main" onclick="sendToAdmin()">Kirim Sekarang</button>
+                </div>
+            </div>
+        </main>
+    </div>
+</section>
+
+<div id="print-area" style="padding:50px; display:none;">
+    <h1 style="text-align:center; font-size:24px;">LAPORAN DATA ARSIPKU</h1>
+    <p style="text-align:center; margin-bottom:30px;">Periode Cetak: <span id="p-date"></span></p>
+    <h3>1. Data Arsip Digital</h3>
+    <table border="1" style="width:100%; border-collapse:collapse; margin:15px 0 30px;">
+        <thead><tr><th>Nama Berkas</th><th>Format</th><th>Tanggal</th></tr></thead>
+        <tbody id="p-arsip"></tbody>
+    </table>
+    <h3>2. Pesan & Masukan User</h3>
+    <table border="1" style="width:100%; border-collapse:collapse; margin-top:15px;">
+        <thead><tr><th>Pengirim</th><th>Isi Pesan</th><th>Waktu</th></tr></thead>
+        <tbody id="p-pesan"></tbody>
+    </table>
+</div>
+
+<script>
+    // --- DATABASE & STATE ---
+    let DB_ARSIP = JSON.parse(localStorage.getItem('db_arsip')) || [];
+    let DB_PESAN = JSON.parse(localStorage.getItem('db_pesan')) || [];
+    
+    // UPDATE: Penambahan sudarte, mala, jumadil ke database petugas default
+    let DB_PETUGAS = JSON.parse(localStorage.getItem('db_petugas')) || [
+        { u: 'ardiansyah', p: '12345', lvl: 'Super Admin' },
+        { u: 'sudarte', p: '12345', lvl: 'Super Admin' },
+        { u: 'mala', p: '12345', lvl: 'Super Admin' },
+        { u: 'jumadil', p: '12345', lvl: 'Super Admin' },
+        { u: 'admin', p: 'admin', lvl: 'Petugas' }
+    ];
+    let activeUser = null;
+
+    // --- UI HELPERS ---
+    function switchTab(r) {
+        const isAdm = r === 'admin';
+        document.getElementById('f-admin').style.display = isAdm ? 'block' : 'none';
+        document.getElementById('f-user').style.display = isAdm ? 'none' : 'block';
+        document.getElementById('t-adm').style.background = isAdm ? 'white' : 'transparent';
+        document.getElementById('t-adm').style.color = isAdm ? 'var(--primary)' : 'var(--text-gray)';
+        document.getElementById('t-usr').style.background = isAdm ? 'transparent' : 'white';
+        document.getElementById('t-usr').style.color = isAdm ? 'var(--text-gray)' : 'var(--primary)';
+    }
+
+    function showSec(id) {
+        document.querySelectorAll('.sec').forEach(s => s.style.display = 'none');
+        document.getElementById(id).style.display = 'block';
+        document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+        if (event) event.currentTarget.classList.add('active');
+        if(id === 'adm-arsip') renderArsip();
+        if(id === 'adm-petugas') renderPetugas();
+        if(id === 'adm-pesan') renderPesan();
+    }
+
+    function showSecUsr(id) {
+        document.querySelectorAll('.u-sec').forEach(s => s.style.display = 'none');
+        document.getElementById(id).style.display = 'block';
+        document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+        event.currentTarget.classList.add('active');
+    }
+
+    function closeModal() { document.getElementById('modal-box').style.display = 'none'; }
+    function showAlert(t, m, type='success') {
+        document.getElementById('modal-box').style.display='flex';
+        document.getElementById('modal-inner').innerHTML = `
+            <div style="font-size:3rem; margin-bottom:1rem;">${type==='success'?'✅':'❌'}</div>
+            <h3 style="margin-bottom:0.5rem">${t}</h3>
+            <p style="color:var(--text-gray); margin-bottom:1.5rem">${m}</p>
+            <button class="btn-main" onclick="closeModal()">Selesai</button>
+        `;
+    }
+
+    // --- LOGIN ---
+    function loginAdmin() {
+        const u = document.getElementById('adm-u').value.toLowerCase();
+        const p = document.getElementById('adm-p').value;
+        const found = DB_PETUGAS.find(x => x.u === u && x.p === p);
+        if(found) {
+            document.getElementById('login-page').style.display = 'none';
+            document.getElementById('admin-view').style.display = 'block';
+            document.getElementById('greet-adm').innerText = "Halo, " + u.toUpperCase();
+            initAdmin();
+        } else { showAlert("Gagal", "Kredensial tidak valid!", "error"); }
+    }
+
+    function loginUser() {
+        const n = document.getElementById('usr-n').value;
+        const h = document.getElementById('usr-h').value;
+        if(n && h) {
+            activeUser = { nama: n, hp: h };
+            document.getElementById('login-page').style.display = 'none';
+            document.getElementById('user-view').style.display = 'block';
+            document.getElementById('greet-usr').innerText = "Halo, " + n;
+            renderUserGrid();
+        } else { showAlert("Ops!", "Nama & No HP wajib diisi.", "error"); }
+    }
+
+    // --- ARSIP CRUD ---
+    function modalArsip(id = null) {
+        const data = id ? DB_ARSIP.find(x => x.id === id) : { nama: '' };
+        document.getElementById('modal-box').style.display = 'flex';
+        document.getElementById('modal-inner').innerHTML = `
+            <h3 style="margin-bottom:1.5rem;">${id ? 'Edit Arsip' : 'Upload Arsip Baru'}</h3>
+            <input type="text" id="up-n" class="form-control" placeholder="Nama Dokumen" value="${data.nama}">
+            ${!id ? `<input type="file" id="up-f" class="form-control" accept="image/*,application/pdf">` : ''}
+            <button class="btn-main" onclick="${id ? `saveEditArsip(${id})` : 'processUpload()'}">${id ? 'Update Data' : 'Upload Berkas'}</button>
+            <button class="btn-main" style="background:#f1f5f9; color:var(--dark); margin-top:10px;" onclick="closeModal()">Batal</button>
+        `;
+    }
+
+    function processUpload() {
+        const n = document.getElementById('up-n').value;
+        const f = document.getElementById('up-f').files[0];
+        if(!n || !f) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            DB_ARSIP.push({ id: Date.now(), nama: n, tipe: f.type.includes('pdf')?'PDF':'IMG', raw: e.target.result, tgl: new Date().toLocaleDateString() });
+            localStorage.setItem('db_arsip', JSON.stringify(DB_ARSIP));
+            closeModal(); renderArsip();
+        };
+        reader.readAsDataURL(f);
+    }
+
+    function saveEditArsip(id) {
+        const idx = DB_ARSIP.findIndex(x => x.id === id);
+        DB_ARSIP[idx].nama = document.getElementById('up-n').value;
+        localStorage.setItem('db_arsip', JSON.stringify(DB_ARSIP));
+        closeModal(); renderArsip();
+    }
+
+    function renderArsip() {
+        document.getElementById('t-body-arsip').innerHTML = DB_ARSIP.map(a => `
+            <tr>
+                <td><strong>${a.nama}</strong></td>
+                <td><span class="badge badge-primary">${a.tipe}</span></td>
+                <td>${a.tgl}</td>
+                <td style="text-align:right">
+                    <button class="btn-icon btn-edit" onclick="modalArsip(${a.id})"><i data-lucide="edit-2" size="16"></i></button>
+                    <button class="btn-icon btn-delete" onclick="delArsip(${a.id})"><i data-lucide="trash" size="16"></i></button>
+                </td>
+            </tr>
+        `).join('');
+        document.getElementById('st-a').innerText = DB_ARSIP.length;
+        lucide.createIcons();
+    }
+
+    // --- PETUGAS CRUD ---
+    function modalPetugas(u = null) {
+        const data = u ? DB_PETUGAS.find(x => x.u === u) : { u: '', p: '', lvl: 'Petugas' };
+        document.getElementById('modal-box').style.display = 'flex';
+        document.getElementById('modal-inner').innerHTML = `
+            <h3 style="margin-bottom:1.5rem;">${u ? 'Edit Petugas' : 'Tambah Petugas'}</h3>
+            <input type="text" id="new-u" class="form-control" placeholder="Username" value="${data.u}" ${u ? 'readonly' : ''}>
+            <input type="password" id="new-p" class="form-control" placeholder="Password Baru" value="${data.p}">
+            <select id="new-l" class="form-control">
+                <option value="Petugas" ${data.lvl==='Petugas'?'selected':''}>Petugas</option>
+                <option value="Super Admin" ${data.lvl==='Super Admin'?'selected':''}>Super Admin</option>
+            </select>
+            <button class="btn-main" onclick="${u ? `saveEditPetugas('${u}')` : 'savePetugas()'}">Simpan Akun</button>
+            <button class="btn-main" style="background:#f1f5f9; color:var(--dark); margin-top:10px;" onclick="closeModal()">Batal</button>
+        `;
+    }
+
+    function savePetugas() {
+        const u = document.getElementById('new-u').value.toLowerCase();
+        const p = document.getElementById('new-p').value;
+        const l = document.getElementById('new-l').value;
+        if(!u || !p) return;
+        DB_PETUGAS.push({ u, p, lvl: l });
+        localStorage.setItem('db_petugas', JSON.stringify(DB_PETUGAS));
+        closeModal(); renderPetugas();
+    }
+
+    function saveEditPetugas(oldU) {
+        const idx = DB_PETUGAS.findIndex(x => x.u === oldU);
+        DB_PETUGAS[idx].p = document.getElementById('new-p').value;
+        DB_PETUGAS[idx].lvl = document.getElementById('new-l').value;
+        localStorage.setItem('db_petugas', JSON.stringify(DB_PETUGAS));
+        closeModal(); renderPetugas();
+    }
+
+    function renderPetugas() {
+        document.getElementById('t-body-petugas').innerHTML = DB_PETUGAS.map(x => `
+            <tr>
+                <td><strong>${x.u}</strong></td>
+                <td><span class="badge ${x.lvl==='Super Admin'?'badge-danger':'badge-success'}">${x.lvl}</span></td>
+                <td style="text-align:right">
+                    <button class="btn-icon btn-edit" onclick="modalPetugas('${x.u}')"><i data-lucide="pencil" size="16"></i></button>
+                    <button class="btn-icon btn-delete" onclick="delPetugas('${x.u}')"><i data-lucide="user-x" size="16"></i></button>
+                </td>
+            </tr>
+        `).join('');
+        document.getElementById('st-u').innerText = DB_PETUGAS.length;
+        lucide.createIcons();
+    }
+
+    // --- OTHER FEATURES ---
+    function backupData() {
+        document.getElementById('p-date').innerText = new Date().toLocaleString();
+        document.getElementById('p-arsip').innerHTML = DB_ARSIP.map(a => `<tr><td>${a.nama}</td><td>${a.tipe}</td><td>${a.tgl}</td></tr>`).join('');
+        document.getElementById('p-pesan').innerHTML = DB_PESAN.map(p => `<tr><td>${p.pengirim}</td><td>${p.teks}</td><td>${p.waktu}</td></tr>`).join('');
+        document.getElementById('print-area').style.display = 'block';
+        window.print();
+        document.getElementById('print-area').style.display = 'none';
+    }
+
+    function renderPesan() {
+        document.getElementById('list-pesan').innerHTML = DB_PESAN.map((p, i) => `
+            <div class="card" style="position:relative">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start">
+                    <div>
+                        <strong>${p.pengirim}</strong> <br>
+                        <small style="color:var(--text-gray)">WA: ${p.hp}</small>
+                    </div>
+                    <small style="color:var(--text-gray)">${p.waktu}</small>
+                </div>
+                <p style="margin-top:1rem; color:#475569; line-height:1.5; font-style:italic">"${p.teks}"</p>
+                <div style="text-align:right; margin-top:1rem;">
+                    <button onclick="delPesan(${i})" style="color:var(--danger); border:none; background:none; cursor:pointer; font-weight:600; font-size:0.8rem;">Hapus Pesan</button>
+                </div>
+            </div>
+        `).reverse().join('');
+        document.getElementById('st-p').innerText = DB_PESAN.length;
+    }
+
+    function renderUserGrid() {
+        document.getElementById('user-grid').innerHTML = DB_ARSIP.map(a => `
+            <div class="card" style="text-align:center; transition:0.3s;" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform='translateY(0)'">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">${a.tipe==='PDF'?'📄':'🖼️'}</div>
+                <h4 style="margin-bottom:1.5rem;">${a.nama}</h4>
+                <a href="${a.raw}" download="${a.nama}" class="btn-main" style="display:block; text-decoration:none; font-size:0.85rem; text-align:center;">Download Berkas</a>
+            </div>
+        `).join('');
+        lucide.createIcons();
+    }
+
+    function sendToAdmin() {
+        const m = document.getElementById('msg-input').value;
+        if(!m) return;
+        DB_PESAN.push({ pengirim: activeUser.nama, hp: activeUser.hp, teks: m, waktu: new Date().toLocaleString() });
+        localStorage.setItem('db_pesan', JSON.stringify(DB_PESAN));
+        document.getElementById('msg-input').value = "";
+        showAlert("Terkirim", "Admin akan segera meninjau pesan Anda.");
+    }
+
+    function delArsip(id) { if(confirm('Hapus berkas ini?')) { DB_ARSIP = DB_ARSIP.filter(x=>x.id!==id); localStorage.setItem('db_arsip', JSON.stringify(DB_ARSIP)); renderArsip(); } }
+    function delPetugas(u) { if(confirm('Hapus akses petugas ini?')) { DB_PETUGAS = DB_PETUGAS.filter(x=>x.u!==u); localStorage.setItem('db_petugas', JSON.stringify(DB_PETUGAS)); renderPetugas(); } }
+    function delPesan(i) { if(confirm('Hapus pesan?')) { DB_PESAN.splice(i, 1); localStorage.setItem('db_pesan', JSON.stringify(DB_PESAN)); renderPesan(); } }
+    function handleLogout() { location.reload(); }
+    function resetSystem() { if(confirm('⚠️ PERINGATAN: Semua data akan dihapus permanen! Lanjutkan?')) { localStorage.clear(); location.reload(); } }
+
+    function initAdmin() {
+        showSec('adm-home');
+        renderArsip();
+        renderPetugas();
+        const ctx = document.getElementById('myChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: { 
+                labels: ['Jan', 'Feb', 'Mar', 'Apr'], 
+                datasets: [{ label: 'Upload Arsip', data: [12, 19, 8, DB_ARSIP.length], backgroundColor: '#3b82f6', borderRadius: 8 }] 
+            },
+            options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        });
+        lucide.createIcons();
+    }
+    lucide.createIcons();
+</script>
+</body>
+</html>
